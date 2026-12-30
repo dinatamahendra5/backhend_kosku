@@ -11,11 +11,13 @@ const seed = require('./seed');
 
 const PORT = process.env.PORT || 3000;
 const JWT_SECRET = process.env.JWT_SECRET || 'kosku-rahasia-ganti-di-hosting';
-const DATA_FILE = process.env.DATA_FILE || path.join(__dirname, 'data.json');
-const UPLOAD_DIR = process.env.UPLOAD_DIR || path.join(__dirname, 'uploads');
+const DATA_FILE = process.env.DATA_FILE || (process.env.VERCEL ? '/tmp/data.json' : path.join(__dirname, 'data.json'));
+const UPLOAD_DIR = process.env.UPLOAD_DIR || (process.env.VERCEL ? '/tmp/uploads' : path.join(__dirname, 'uploads'));
 const ALLOWED_IMAGE_EXTENSIONS = new Set(['.jpg', '.jpeg', '.png', '.gif', '.webp']);
 
-fs.mkdirSync(UPLOAD_DIR, { recursive: true });
+if (!fs.existsSync(UPLOAD_DIR)) {
+  fs.mkdirSync(UPLOAD_DIR, { recursive: true });
+}
 
 // ---- Akun login bawaan (bisa diganti lewat environment variable) ----
 const ADMIN_EMAIL = process.env.ADMIN_EMAIL || 'admin@kosku.com';
@@ -197,4 +199,8 @@ app.post('/api/reset', auth, (_req, res) => { db = seed(); save(); res.json({ me
 
 app.use((_req, res) => res.status(404).json({ message: 'Endpoint tidak ditemukan' }));
 
-app.listen(PORT, () => console.log(`KosKu API berjalan di port ${PORT}`));
+if (!process.env.VERCEL) {
+  app.listen(PORT, () => console.log(`KosKu API berjalan di port ${PORT}`));
+}
+
+module.exports = app;
